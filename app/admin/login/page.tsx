@@ -28,13 +28,16 @@ function LoginForm() {
         },
       });
 
-      if (response.ok) {
+      // 200 = has cached report, 404 = valid secret but no report yet, 401 = invalid secret
+      if (response.ok || response.status === 404) {
         // Store secret in cookie for middleware
         document.cookie = `admin_secret=${secret}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
         router.push(redirect);
         router.refresh();
-      } else {
+      } else if (response.status === 401) {
         setError("Invalid admin secret. Please try again.");
+      } else {
+        setError("Connection error. Please try again.");
       }
     } catch {
       setError("Connection error. Please try again.");
