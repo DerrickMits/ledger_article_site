@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Feather, Search } from "lucide-react";
+import { ArrowLeft, Feather, Search, Lock } from "lucide-react";
 import ToggleTheme from "./ToggleTheme";
 import CommandMenu from "./CommandMenu";
 import { ArticleSummary } from "@/lib/articles";
@@ -97,6 +97,16 @@ export default function Navbar({ articles }: NavbarProps) {
                 ⌘K
               </kbd>
             </button>
+
+            {/* Admin access link */}
+            <Link
+              href="/admin/login"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-warm-300 dark:border-warm-700 bg-warm-50 dark:bg-warm-900 text-sm font-medium text-warm-600 dark:text-warm-400 hover:border-warm-400 dark:hover:border-warm-600 hover:text-warm-900 dark:hover:text-warm-200 hover:bg-warm-100 dark:hover:bg-warm-800 transition-all duration-150"
+              aria-label="Admin dashboard"
+            >
+              <Lock className="w-3.5 h-3.5" strokeWidth={2} />
+              <span className="hidden lg:inline">Admin</span>
+            </Link>
 
             <ToggleTheme />
           </div>
