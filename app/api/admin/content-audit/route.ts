@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAdminSecret, getAdminSecretFromHeaders, createUnauthorizedResponse } from "@/lib/admin/auth";
+import { verifyAdminSecret, getAdminSecretFromHeaders, getAdminSecretFromCookies, createUnauthorizedResponse } from "@/lib/admin/auth";
 import { runContentAudit, getCachedAudit, getLastRunTime } from "@/lib/admin/audit-engine";
 
 /* ------------------------------------------------------------------ */
@@ -17,7 +17,11 @@ import { runContentAudit, getCachedAudit, getLastRunTime } from "@/lib/admin/aud
 /* ------------------------------------------------------------------ */
 
 function checkAuth(request: NextRequest): boolean {
-  const secret = getAdminSecretFromHeaders(request.headers);
+  // Check header first (for API clients)
+  const secretFromHeader = getAdminSecretFromHeaders(request.headers);
+  // Check cookie (for browser sessions)
+  const secretFromCookie = getAdminSecretFromCookies(request.headers.get("cookie"));
+  const secret = secretFromHeader || secretFromCookie;
   return verifyAdminSecret(secret);
 }
 
