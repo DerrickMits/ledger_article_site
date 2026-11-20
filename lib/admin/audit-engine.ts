@@ -198,6 +198,51 @@ No markdown, no explanation, no extra text. Only the JSON object.`;
 }
 
 /* ------------------------------------------------------------------ */
+/*  Retry Helper                                                      */
+/* ------------------------------------------------------------------ */
+
+function isTransientError(err: unknown): boolean {
+  if (err instanceof Error) {
+    const message = err.message.toLowerCase();
+    return (
+      message.includes("503") ||
+      message.includes("unavailable") ||
+      message.includes("rate limit") ||
+      message.includes("429") ||
+      message.includes("high demand") ||
+      message.includes("rate_limit_exceeded")
+    );
+  }
+  return false;
+}
+
+async function withRetry<T>(
+  operation: () => Promise<T>,
+  maxRetries = 3,
+  baseDelayMs = 2000
+): Promise<T> {
+  let lastError: Error | null = null;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      
+      if (attempt === maxRetries || !isTransientError(err)) {
+        throw lastError;
+      }
+      
+      const delay = baseDelayMs * Math.pow(2, attempt);
+      console.warn(`[Content Audit] Transient error (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${delay}ms:`, lastError.message);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  
+  throw lastError;
+}
+
+/* ------------------------------------------------------------------ */
 /*  Core Audit Logic                                                  */
 /* ------------------------------------------------------------------ */
 
@@ -227,14 +272,17 @@ export async function runContentAudit(forceRefresh = false): Promise<ContentAudi
   try {
     console.log("[Content Audit] Calling Gemini for content audit...");
     
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0.2,
-        maxOutputTokens: 8192,
-      },
+    // Use retry wrapper for transient errors
+    const response = await withRetry(async () => {
+      return await client.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          temperature: 0.2,
+          maxOutputTokens: 8192,
+        },
+      });
     });
 
     const text = response.text?.trim();
